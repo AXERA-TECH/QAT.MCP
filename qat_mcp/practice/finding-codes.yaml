@@ -1,0 +1,213 @@
+# Finding IDs for checkpoint evidence and knowledge references.
+schema_version: 1
+codes:
+  - code: artifact_output_invalid
+  - code: s1_convert_toolchain_missing
+  - code: s1_convert_toolchain_pin_mismatch
+    knowledge_topic: toolchain-pin
+  - code: s1_dataset_path_missing
+  - code: s1_entrypoint_missing
+  - code: s1_entrypoint_scaffold_failed
+  - code: s1_env_declared_deps_mismatch
+    knowledge_topic: environment-mismatch
+  - code: s1_env_entrypoint_probe_failed
+  - code: s1_env_python_mismatch
+    knowledge_topic: environment-mismatch
+  - code: s1_env_runtime_pin_mismatch
+  - code: s1_env_torch_mismatch
+    knowledge_topic: environment-mismatch
+  - code: s1_env_variant_mismatch
+    knowledge_topic: environment-mismatch
+  - code: s1_toolchain_missing
+  - code: s1_toolchain_pin_mismatch
+    knowledge_topic: toolchain-pin
+  - code: s1_workspace_source_dirty
+  - code: s1_workspace_source_mismatch
+  - code: s2_baseline_checkpoint_missing
+  - code: s2_baseline_metric_drop
+    knowledge_topic: baseline-protocol
+  - code: s2_baseline_metric_missing
+  - code: s2_baseline_parse_failed
+  - code: s2_baseline_protocol_mismatch
+    knowledge_topic: baseline-protocol
+  - code: s2_dataset_adapter_schema_missing
+  - code: s2_dataset_class_mismatch
+  - code: s2_dataset_config_invalid
+  - code: s2_dataset_full_scan_failed
+  - code: s2_dataset_root_missing
+  - code: s2_dataset_sample_unreadable
+  - code: s2_dataset_schema_unsupported
+  - code: s2_env_unavailable
+  - code: s2_equivalence_box_iou_failed
+  - code: s2_equivalence_cuda_unavailable
+  - code: s2_equivalence_reference_mismatch
+  - code: s2_equivalence_sample_insufficient
+  - code: s2_equivalence_tensor_failed
+  - code: s2_float_onnx_checker_failed
+    knowledge_topic: float-onnx-precheck
+  - code: s2_float_onnx_contract_mismatch
+    knowledge_topic: float-onnx-precheck
+  - code: s2_float_onnx_export_failed
+    knowledge_topic: float-onnx-precheck
+  - code: s2_float_onnx_opset_mismatch
+    knowledge_topic: float-onnx-precheck
+  - code: s2_float_onnx_ort_failed
+    knowledge_topic: float-onnx-precheck
+  - code: s2_output_contract_mismatch
+  - code: s2_patch_precondition_failed
+  - code: s2_patch_scope_invalid
+  - code: s2_patch_transform_invalid
+  - code: s2_qat_scope_boundary_invalid
+  - code: s2_qat_scope_conflict
+  - code: s2_qat_scope_default_full_model
+  - code: s2_qat_scope_unresolved
+  - code: s2_weight_mapping_invalid
+  - code: s2_weight_new_learnable_keys
+  - code: s2_weight_shape_mismatch
+  - code: s2_weight_source_mismatch
+  - code: s3_bn_hyperparam_mismatch
+    knowledge_topic: batchnorm
+  - code: s3_device_placement_mismatch
+    knowledge_topic: device-placement
+  - code: s3_eager_exported_mismatch
+    knowledge_topic: graph-tracing
+  - code: s3_env_unavailable
+  - code: s3_export_config_mismatch
+  - code: s3_export_for_training_contract_mismatch
+    knowledge_topic: output-contract
+  - code: s3_export_for_training_failed
+    knowledge_topic: graph-tracing
+  - code: s3_export_pipeline_contract_mismatch
+  - code: s3_forward_failed
+    knowledge_topic: graph-tracing
+  - code: s3_graph_semantics
+  - code: s3_import_failed
+  - code: s3_layer_compare_insufficient
+  - code: s3_observer_toggle_failed
+  - code: s3_prepare_qat_failed
+  - code: s3_prepared_exported_mismatch
+    knowledge_topic: graph-tracing
+  - code: s3_prepared_qat_contract_mismatch
+    knowledge_topic: output-contract
+  - code: s3_qat_scope_too_broad
+  - code: s3_source_contract_mismatch
+    knowledge_topic: output-contract
+  - code: s3_structure_blocker_unresolved
+  - code: s3_structure_qdq_risk
+    knowledge_topic: missing-qdq
+  - code: s3_structure_recipe_missing
+  - code: s3_weights_load_failed
+  - code: s4_axmodel_missing
+  - code: s4_bn_nodes_remaining
+  - code: s4_bn_source
+  - code: s4_cat_partition
+    knowledge_topic: cat-partition
+  - code: s4_contract_diff
+  - code: s4_deferred_finding_invalid
+  - code: s4_env_unavailable
+  - code: s4_float_tail_remaining
+    knowledge_topic: missing-qdq
+  - code: s4_float_tail_source
+  - code: s4_missing_qdq
+    knowledge_topic: missing-qdq
+  - code: s4_onnx_checker_failed
+  - code: s4_ort_load_failed
+  - code: s4_output_contract_mismatch
+  - code: s4_pulsar2_compile_failed
+    knowledge_topic: pulsar2-config
+  - code: s4_pulsar2_config_invalid
+  - code: s4_pulsar2_unsupported_op
+  - code: s4_qat_scope_too_broad
+  - code: s4_qdq_coverage_low
+    knowledge_topic: missing-qdq
+  - code: s4_quant_spec_verify_failed
+    knowledge_topic: quant-spec
+  - code: s4_requant_nodes_remaining
+    knowledge_topic: requant
+  - code: s4_requant_source
+    knowledge_topic: requant
+  - code: s4_smoke_checkpoint_missing
+  - code: s4_smoke_failed
+  - code: s4_smoke_loss_nonfinite
+    knowledge_topic: fake-quant-nonfinite
+  - code: s4_special_op_boundary
+    knowledge_topic: missing-qdq
+  - code: s4_structure_recheck_failed
+  - code: s4_toolchain_op_unsupported
+  - code: s4_toolchain_qdq_skipped
+    knowledge_topic: missing-qdq
+  - code: s4_toolchain_runtime_error
+  - code: s4_toolchain_version_mismatch
+  - code: s5_best_checkpoint_missing
+    knowledge_topic: best-selection
+  - code: s5_best_selection_invalid
+    knowledge_topic: best-selection
+  - code: s5_env_unavailable
+  - code: s5_epochs_incomplete
+    knowledge_topic: training-failure
+  - code: s5_loss_nonfinite
+    knowledge_topic: training-failure
+  - code: s5_metric_drop
+    knowledge_topic: metric-drop
+  - code: s5_protocol_mismatch
+    knowledge_topic: metric-drop
+  - code: s5_qat_eval_failed
+    knowledge_topic: metric-drop
+  - code: s5_qat_scope_accuracy_drop
+    knowledge_topic: metric-drop
+  - code: s5_resume_rejected
+  - code: s5_train_failed
+    knowledge_topic: training-failure
+  - code: s6_axmodel_hash_mismatch
+  - code: s6_axmodel_missing
+  - code: s6_convert_axmodel_failed
+    knowledge_topic: pulsar2-config
+  - code: s6_convert_eval_failed
+  - code: s6_convert_metric_drop
+  - code: s6_convert_metric_missing
+  - code: s6_convert_unsupported_op
+    knowledge_topic: pulsar2-config
+  - code: s6_env_unavailable
+  - code: s6_output_contract_mismatch
+    knowledge_topic: training-branches
+  - code: s6_output_dtype_mismatch
+    knowledge_topic: training-branches
+  - code: s6_output_name_mismatch
+    knowledge_topic: training-branches
+  - code: s6_output_order_mismatch
+    knowledge_topic: training-branches
+  - code: s6_protocol_mismatch
+  - code: s6_pulsar2_config_invalid
+    knowledge_topic: pulsar2-config
+  - code: s6_quant_spec_verify_failed
+    knowledge_topic: quant-spec
+  - code: s6_reparameterization_not_fused
+    knowledge_topic: reparameterization
+  - code: s6_structure_failed
+  - code: s6_training_branch_remaining
+    knowledge_topic: training-branches
+  - code: s7_axmodel_hash_mismatch
+  - code: s7_axmodel_missing
+  - code: s7_board_axmodel_mismatch
+    knowledge_topic: evaluation-binding
+  - code: s7_board_metric_missing
+  - code: s7_board_performance_fail
+    knowledge_topic: evaluation-metrics
+  - code: s7_board_protocol_mismatch
+    knowledge_topic: evaluation-binding
+  - code: s7_board_result_missing
+  - code: s7_config_generation_failed
+  - code: s7_config_node_missing
+  - code: s7_convert_failed
+  - code: s7_convert_unsupported_op
+  - code: s7_env_unavailable
+  - code: s7_evaluation_mode_unresolved
+    knowledge_topic: evaluation-mode
+  - code: s7_sim_axmodel_mismatch
+    knowledge_topic: evaluation-binding
+  - code: s7_sim_metric_missing
+  - code: s7_sim_performance_fail
+    knowledge_topic: evaluation-metrics
+  - code: s7_sim_protocol_mismatch
+    knowledge_topic: evaluation-binding
+  - code: s7_sim_result_missing

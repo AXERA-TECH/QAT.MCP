@@ -1,0 +1,86 @@
+schema_version: 1
+# Default tolerated degradation from FP32 baseline when [profile.s5].max_drop_from_baseline
+# does not explicitly override a metric.
+# - higher_is_better: drop = fp32 - eval; warns when drop > max_drop
+# - lower_is_better:  drop = eval - fp32; warns when drop > max_drop
+metrics:
+  si_sdr:
+    max_drop: 0.5
+    direction: higher_is_better
+    task: audio_separation
+    unit: dB
+  sdr:
+    max_drop: 0.5
+    direction: higher_is_better
+    task: audio_separation
+    unit: dB
+  pesq:
+    max_drop: 0.2
+    direction: higher_is_better
+    task: audio_enhancement
+    unit: score
+  stoi:
+    max_drop: 0.02
+    direction: higher_is_better
+    task: audio_enhancement
+    unit: score
+  wer:
+    max_drop: 0.5
+    direction: lower_is_better
+    task: asr
+    unit: percent
+  cer:
+    max_drop: 0.5
+    direction: lower_is_better
+    task: asr
+    unit: percent
+  top1:
+    max_drop: 0.5
+    direction: higher_is_better
+    task: classification
+    unit: percent
+  top5:
+    max_drop: 0.5
+    direction: higher_is_better
+    task: classification
+    unit: percent
+  accuracy:
+    max_drop: 0.5
+    direction: higher_is_better
+    task: classification
+    unit: percent
+  acc:
+    max_drop: 0.5
+    direction: higher_is_better
+    task: classification
+    unit: percent
+  map:
+    max_drop: 1.0
+    direction: higher_is_better
+    task: detection
+    unit: percent
+  map50:
+    max_drop: 1.0
+    direction: higher_is_better
+    task: detection
+    unit: percent
+  map50_95:
+    max_drop: 1.0
+    direction: higher_is_better
+    task: detection
+    unit: percent
+  miou:
+    max_drop: 1.0
+    direction: higher_is_better
+    task: segmentation
+    unit: percent
+  psnr:
+    max_drop: 0.5
+    direction: higher_is_better
+    task: reconstruction
+    unit: dB
+  ssim:
+    max_drop: 0.01
+    direction: higher_is_better
+    task: reconstruction
+    unit: score

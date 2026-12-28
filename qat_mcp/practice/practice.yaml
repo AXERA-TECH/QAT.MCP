@@ -1,0 +1,396 @@
+id: qat-axera
+version: 0.25.0
+# Older evidence must still satisfy the current checks and artifact bindings.
+compatible_evidence:
+  - 959d3395f35666c3e480e4110e88b0a4efc775277117cc4dd4ec333f0afe47e0
+  - de2f1f2c47ef5e5e20c50ac115facce6da9644c0960b25c30222ff0e01be7bcd
+  - bb0e4815b914860ce436bf3b7b749e320590719e7d242261e6bb4dc44502de85
+  - efa75716a02792ff9da1123b1a7c32d8e960c4bee3226c12163a80682276d51d
+  - 266dd2e99293f915e58052b8fee3989dab0441edf471122934c12826a2c18c55
+  - 3452f9921434a29eedbad133f3d8b5ec15d671ab618ad87c41c3aa3c9cfc2b54
+  - 4be63d5bdf43938d8d091faa2c58f50c44bdeab32164d81843a47e7f83977d6a
+  - 50aa04898bb9d1bdc192c5ae3e99f18472287655de2cba1e4a94a991a553f58d
+  - cdc8a53a39600cdeee5b4656d85460fa9b36cbfb3daf4535a70cb0589b2d25d5
+  - 7dc723d19214c2ca292d2441c364f4f041ec1899e31e3e5b8d3347f06c271cdd
+  - 157495bf41af54c45de81ad4cfb554e4fa61447d52dd25e0d73db1df8e585f9a
+  - 8dd003ddf6be409c1734c7cad5b92266e19b3bd7c1a8abc68cc8a1ac937ba0a9
+  - 0c5aa75f6d1f10fb4f4da3ec06d24accc106401e38a4137d42985a191b61d071
+  - 6641834cd7a108a8c7958f33b1838ec440e3b38beb272cb2d206f7d1469b440f
+  - 7f3cdc8529f96f127cb6f1d2dc3b4a7c7fc9e18f67e51e537abc20ab50dd4a89
+  - 2fcc81b0f89189e9abd910574d216db43201770ea449b26c0d3a02654c1d319e
+  - c50e99f8a790ac469ae55e141392f3f5e50375f504a8c6d71f84974dd13baee9
+  - a0ebaa49b5f63ac578a749f01c6ee25487089ed50104c552fc1dedfd037ae62b
+  - 6601c5b9e35772f750f917c21e9ec51ae29e0c2fc5842031261d16341a193122
+  - 172f825a45b69c8475df2c4c42eb9d936f9e46e8fd2dd797eb37dff33380992d
+  - a57369bcc2866e57f6676a0e2f4be097f3882e7abdca1d42b3b6a34417d09a31
+  - 39846b73d042c0def7802b9e66577276db4dff9b96210e57052db18e41ffc66f
+  - 56a8b23c37fc3052bd9db2d5969d79df89a5b7a5fed03a33c876821d7151c259
+  - 38c8a3370a0686047cde12e9f254ed72cd97c6e37c559dfc0cd86cb3506974f0
+  - 0ecce5e1039cc4c29b5876b173e1b9c5d31f722f76ebd96f7d5e1f58a559aeb8
+stages:
+  - id: s1_env_setup
+    name: 环境与工作区
+    subflows:
+      s1.workspace_init:
+        - { tool: qat_workspace_create, when: workspace_missing }
+        - { tool: qat_checkpoint_run, checkpoint: s1.workspace }
+      s1.env_check:
+        - { tool: qat_checkpoint_run, checkpoint: s1.env_probe }
+        - { tool: qat_checkpoint_run, checkpoint: s1.env_deps }
+        - { action: install_dependencies, when: dependencies_missing_or_incompatible }
+        - { tool: qat_checkpoint_run, checkpoint: s1.env }
+      s1.dataset_path_check:
+        - { tool: qat_checkpoint_run, checkpoint: s1.dataset_path }
+      s1.toolchain_check:
+        - { tool: qat_checkpoint_run, checkpoint: s1.toolchain }
+        - { tool: qat_checkpoint_run, checkpoint: s1.convert_toolchain }
+      s1.entrypoint_check:
+        - { tool: qat_checkpoint_run, checkpoint: s1.entrypoints }
+        - { tool: qat_entrypoint_scaffold, when: entrypoints_missing }
+        - { tool: qat_checkpoint_run, checkpoint: s1.entrypoints, when: entrypoints_scaffolded }
+      s1.failure_analysis:
+        - { action: analyze_failure, when: failure_knowledge_insufficient }
+      s1.handoff_out:
+        - { tool: qat_flow_advance }
+    checkpoints:
+      s1.workspace: { runner: workspace, required: true }
+      s1.env_probe: { runner: environment_probe, required: false }
+      s1.env_deps: { runner: environment_dependencies, required: false }
+      s1.env: { runner: environment, required: true }
+      s1.dataset_path: { runner: dataset_path, required: true }
+      s1.toolchain: { runner: toolchain, required: true }
+      s1.convert_toolchain: { runner: convert_toolchain, required: true }
+      s1.entrypoints: { runner: entrypoints, required: true }
+  - id: s2_baseline_validation
+    name: FP32 基线与模型验证
+    subflows:
+      s2.handoff_in:
+        - { tool: qat_checkpoint_run, checkpoint: s2.handoff_in }
+      s2.dataset_check:
+        - { tool: qat_checkpoint_run, checkpoint: s2.dataset }
+      s2.model_inspect:
+        - { tool: qat_checkpoint_run, checkpoint: s2.model_structure }
+      s2.baseline_eval:
+        - { tool: qat_eval, arguments: { mode: float }, when: dataset_and_model_structure_passed }
+        - { tool: qat_checkpoint_run, checkpoint: s2.baseline, when: baseline_job_finished }
+      s2.knowledge_scope:
+        - { tool: qat_checkpoint_run, checkpoint: s2.knowledge_route, when: baseline_passed_and_knowledge_evidence_missing }
+      s2.qat_scope_plan:
+        - { tool: qat_checkpoint_run, checkpoint: s2.qat_scope_plan, when: knowledge_route_passed_and_scope_plan_not_passed }
+      s2.model_surgery:
+        - { tool: qat_patch_import, arguments: { action: prepare }, when: model_source_repair_selected }
+        - { tool: qat_patch_import, arguments: { action: preview }, when: model_source_edited }
+        - { tool: qat_patch_import, arguments: { action: import }, when: model_source_patch_signed }
+        - { tool: qat_checkpoint_run, checkpoint: s2.weight_load, when: model_patch_registered }
+        - { tool: qat_checkpoint_run, checkpoint: s2.model_structure, when: model_patch_registered }
+        - { tool: qat_checkpoint_run, checkpoint: s2.equivalence, when: model_patch_registered }
+      s2.qat_scope_freeze:
+        - { tool: qat_checkpoint_run, checkpoint: s2.qat_scope }
+      s2.patch_baseline:
+        - { tool: qat_checkpoint_run, checkpoint: s2.patch_baseline, when: patch_changes_semantics }
+      s2.float_onnx_precheck:
+        - { tool: qat_export, arguments: { purpose: float_precheck, opset: 21 }, when: "capability('export.float_precheck')" }
+        - { tool: qat_checkpoint_run, checkpoint: s2.float_onnx, when: float_onnx_job_finished }
+      s2.failure_analysis:
+        - { action: analyze_failure, when: failure_knowledge_insufficient }
+      s2.handoff_out:
+        - { tool: qat_flow_advance }
+    checkpoints:
+      s2.handoff_in: { runner: handoff, required: true }
+      s2.dataset: { operation: s2.dataset, required: true, dataset_coverage: splits }
+      s2.model_structure: { operation: s2.model_structure, required: true }
+      s2.baseline:
+        operation: eval.float
+        required: true
+        after: [s2.dataset, s2.model_structure]
+      s2.knowledge_route: { runner: knowledge, required: false, after: [s2.baseline], auto_run: true }
+      s2.qat_scope_plan: { runner: qat_scope_plan, required: false, after: [s2.knowledge_route], auto_run: true }
+      s2.qat_scope: { operation: s2.qat_scope, required: true, after: [s2.model_structure] }
+      s2.weight_load: { operation: s2.weight_load, required: false }
+      s2.equivalence: { operation: s2.equivalence, required: false }
+      s2.patch_baseline: { operation: s2.patch_baseline, required: false, human_confirm: true }
+      s2.float_onnx:
+        operation: export.float_precheck
+        required: false
+        required_when_operation: true
+        skip_on_failure: true
+        skip_on_error: true
+  - id: s3_prepare_ptq
+    name: PT2E 构图、量化配置与 PTQ
+    subflows:
+      s3.handoff_check:
+        - { tool: qat_checkpoint_run, checkpoint: s3.handoff_in }
+      s3.knowledge_entry:
+        - { tool: qat_checkpoint_run, checkpoint: s3.knowledge_entry, when: handoff_passed_and_entry_knowledge_missing }
+      s3.inspect:
+        - { tool: qat_checkpoint_run, checkpoint: s3.readiness_torch, when: "capability('s3.readiness_torch')" }
+        - { tool: qat_checkpoint_run, checkpoint: s3.structure_preflight, when: "capability('s3.structure_preflight')" }
+        - { tool: qat_checkpoint_run, checkpoint: s3.graph_import }
+        - { tool: qat_checkpoint_run, checkpoint: s3.graph_alignment, when: graph_import_passed }
+      s3.knowledge_route:
+        - { tool: qat_checkpoint_run, checkpoint: s3.knowledge_route, when: s3_inspection_quant_config_or_ptq_failed_or_has_findings }
+        - { action: analyze_failure, when: failure_knowledge_insufficient }
+        - { tool: qat_patch_import, arguments: { action: prepare, scope: framework_runtime }, when: project_runtime_source_repair_selected }
+        - { tool: qat_patch_import, arguments: { action: preview, scope: framework_runtime }, when: project_runtime_source_edited }
+        - { tool: qat_patch_import, arguments: { action: import, scope: framework_runtime }, when: project_runtime_patch_signed }
+        - { tool: qat_patch_import, arguments: { action: prepare, scope: config, config_scope: pt2e_quantizer }, when: s3_pt2e_quantizer_repair_selected }
+        - { tool: qat_patch_import, arguments: { action: preview, scope: config, config_scope: pt2e_quantizer }, when: s3_pt2e_quantizer_config_edited }
+        - { tool: qat_patch_import, arguments: { action: import, scope: config, config_scope: pt2e_quantizer }, when: s3_pt2e_quantizer_config_patch_signed }
+        - { tool: qat_patch_import, arguments: { action: prepare, scope: config, config_scope: runtime }, when: s3_runtime_config_repair_selected }
+        - { tool: qat_patch_import, arguments: { action: preview, scope: config, config_scope: runtime }, when: s3_runtime_config_edited }
+        - { tool: qat_patch_import, arguments: { action: import, scope: config, config_scope: runtime }, when: s3_runtime_config_patch_signed }
+      s3.toolchain_patch:
+        - { tool: qat_axera_toolchain_patch, arguments: { action: stage }, when: "findings.any(scope='framework_runtime', repair_target='toolchain')" }
+        - { tool: qat_axera_toolchain_patch, arguments: { action: inspect }, when: toolchain_candidate_edited }
+        - { tool: qat_axera_toolchain_patch, arguments: { action: import }, when: toolchain_candidate_fingerprint_confirmed }
+      s3.toolchain_revalidate:
+        - { tool: qat_checkpoint_run, checkpoint: s3.graph_import, when: toolchain_patch_registered_and_import_stale }
+        - { tool: qat_checkpoint_run, checkpoint: s3.graph_alignment, when: patched_toolchain_graph_import_passed }
+      s3.quant_domain_profile:
+        - { tool: qat_quant_domain_profile, when: "graph_alignment_passed and capability('s3.quant_domain_profile')" }
+        - { tool: qat_checkpoint_run, checkpoint: s3.quant_domain_profile, when: quant_domain_profile_job_finished }
+      s3.quant_ptq:
+        - { tool: qat_checkpoint_run, checkpoint: s3.quant_config, when: graph_alignment_passed }
+        - { tool: qat_checkpoint_run, checkpoint: s3.ptq_baseline, when: quant_config_passed }
+      s3.handoff_out:
+        - { tool: qat_flow_advance }
+    checkpoints:
+      s3.handoff_in: { runner: handoff, required: true }
+      s3.knowledge_entry: { runner: knowledge, required: false, after: [s3.handoff_in], auto_run: true }
+      s3.readiness_torch: { operation: s3.readiness_torch, required: false }
+      s3.structure_preflight: { operation: s3.structure_preflight, required: false }
+      s3.graph_import: { operation: s3.graph_import, required: true }
+      s3.graph_alignment:
+        operation: s3.graph_alignment
+        required: true
+        forceable: true
+        waivable: true
+        exception_findings: [s3_eager_exported_mismatch, s3_prepared_exported_mismatch]
+        after: [s3.graph_import]
+      s3.knowledge_route: { runner: knowledge, required: false }
+      s3.quant_domain_profile: { operation: s3.quant_domain_profile, required: false }
+      s3.quant_config:
+        operation: s3.quant_config
+        required: true
+        after: [s3.graph_alignment]
+      s3.ptq_baseline:
+        operation: s3.ptq_baseline
+        required: true
+        after: [s3.quant_config]
+        artifact_inputs: [quant_config]
+  - id: s4_structure_smoke
+    name: 结构预检与 Smoke
+    subflows:
+      s4.handoff_in:
+        - { tool: qat_checkpoint_run, checkpoint: s4.handoff_in }
+      s4.knowledge_entry:
+        - { tool: qat_checkpoint_run, checkpoint: s4.knowledge_entry, when: handoff_passed_and_entry_knowledge_missing }
+      s4.deferred_findings:
+        - { tool: qat_checkpoint_run, checkpoint: s4.deferred_findings, when: handoff_passed_and_deferred_view_missing }
+      s4.export_precheck:
+        - { tool: qat_export, arguments: { purpose: precheck } }
+        - { tool: qat_checkpoint_run, checkpoint: s4.structure, when: precheck_job_finished }
+      s4.readiness:
+        - { tool: qat_checkpoint_run, checkpoint: s4.readiness_onnx, when: "capability('s4.readiness_onnx') and structure_result_registered" }
+      s4.knowledge_route:
+        - { tool: qat_checkpoint_run, checkpoint: s4.knowledge_route, when: s4_check_failed_or_has_findings }
+        - { action: analyze_failure, when: failure_knowledge_insufficient }
+        - { tool: qat_patch_import, arguments: { action: prepare }, when: export_or_config_source_repair_selected }
+        - { tool: qat_patch_import, arguments: { action: preview }, when: export_or_config_source_edited }
+        - { tool: qat_patch_import, arguments: { action: import }, when: export_or_config_source_patch_signed }
+      s4.smoke:
+        - { tool: qat_train, arguments: { purpose: smoke }, when: structure_passed }
+        - { tool: qat_checkpoint_run, checkpoint: s4.smoke, when: smoke_job_finished }
+      s4.recheck:
+        - { tool: qat_checkpoint_run, checkpoint: s4.structure_recheck, when: smoke_passed }
+      s4.pulsar2_preflight:
+        - { tool: qat_convert, arguments: { purpose: preflight }, when: structure_recheck_passed }
+        - { tool: qat_checkpoint_run, checkpoint: s4.pulsar2_compile, when: preflight_compile_job_finished }
+      s4.handoff_out:
+        - { tool: qat_flow_advance }
+    checkpoints:
+      s4.handoff_in: { runner: handoff, required: true }
+      s4.knowledge_entry: { runner: knowledge, required: false, after: [s4.handoff_in], auto_run: true }
+      s4.deferred_findings: { runner: deferred_findings, required: false, after: [s4.handoff_in], auto_run: true }
+      s4.structure: { operation: export.precheck, required: true, artifact_inputs: [quant_config] }
+      s4.readiness_onnx: { operation: s4.readiness_onnx, required: false, after: [s4.structure], allow_failed_dependencies: true }
+      s4.knowledge_route: { runner: knowledge, required: false }
+      s4.smoke:
+        operation: train.smoke
+        required: true
+        after: [s4.structure]
+        artifact_inputs: [quant_config]
+        artifact_outputs: [smoke_checkpoint]
+      s4.structure_recheck:
+        operation: s4.structure_recheck
+        required: true
+        after: [s4.smoke]
+        artifact_inputs: [quant_config, smoke_checkpoint]
+      s4.pulsar2_compile:
+        operation: convert.preflight
+        required: true
+        after: [s4.structure_recheck]
+        artifact_outputs: [preflight_axmodel]
+  - id: s5_qat
+    name: 正式 QAT
+    subflows:
+      s5.handoff_in:
+        - {tool: qat_checkpoint_run, checkpoint: s5.handoff_in}
+      s5.knowledge_route:
+        - {tool: qat_checkpoint_run, checkpoint: s5.knowledge_route}
+        - {tool: qat_checkpoint_run, checkpoint: s5.train_advice}
+      s5.formal_train:
+        - {tool: qat_train, arguments: {purpose: formal}}
+        - {tool: qat_checkpoint_run, checkpoint: s5.train_complete}
+      s5.select_best:
+        - {tool: qat_checkpoint_run, checkpoint: s5.best_selection, when: "capability('s5.best_selection')"}
+        - {tool: qat_checkpoint_run, checkpoint: s5.best_checkpoint}
+      s5.evaluate:
+        - {tool: qat_eval, arguments: {mode: qat}}
+        - {tool: qat_checkpoint_run, checkpoint: s5.qat_eval}
+      s5.error_profile:
+        - {tool: qat_error_profile, when: "capability('s5.error_profile')"}
+        - {tool: qat_checkpoint_run, checkpoint: s5.error_profile, when: error_profile_job_finished}
+      s5.diagnose:
+        - {action: analyze_failure, when: failure_knowledge_insufficient}
+        - {tool: qat_checkpoint_run, checkpoint: s5.diagnose, when: "current_check_failed and capability('s5.diagnose')"}
+        - {tool: qat_flow_diagnose, when: failure_diagnosis_ready}
+      s5.handoff_out:
+        - {tool: qat_flow_advance}
+    checkpoints:
+      s5.handoff_in: { runner: handoff, required: true }
+      s5.knowledge_route: { runner: knowledge, required: false }
+      s5.train_advice: { runner: train_advice, required: false }
+      s5.train_complete: { operation: train.formal, required: true, artifact_inputs: [init_checkpoint, quant_config], dataset_coverage: training }
+      s5.best_selection: { operation: s5.best_selection, required: false }
+      s5.best_checkpoint:
+        operation: s5.best_checkpoint
+        required: true
+        after: [s5.train_complete]
+        artifact_outputs: [best_checkpoint]
+      s5.qat_eval:
+        operation: eval.qat
+        required: true
+        dataset_coverage: validation
+        after: [s5.best_checkpoint]
+        artifact_inputs: [best_checkpoint, quant_config]
+      s5.error_profile: { operation: s5.error_profile, required: false }
+      s5.diagnose: { operation: s5.diagnose, required: false }
+  - id: s6_export_final
+    name: 导出、终检与最终 AXModel 转换
+    subflows:
+      s6.handoff_in:
+        - {tool: qat_checkpoint_run, checkpoint: s6.handoff_in}
+      s6.knowledge_entry:
+        - {tool: qat_checkpoint_run, checkpoint: s6.knowledge_entry, when: handoff_passed_and_entry_knowledge_missing}
+      s6.export:
+        - {tool: qat_export, arguments: {purpose: final}}
+        - {tool: qat_checkpoint_run, checkpoint: s6.final_export}
+      s6.final_checks:
+        - {tool: qat_checkpoint_run, checkpoint: s6.output_contract}
+        - {tool: qat_eval, arguments: {mode: convert}}
+        - {tool: qat_checkpoint_run, checkpoint: s6.convert_metrics}
+        - {tool: qat_checkpoint_run, checkpoint: s6.structure}
+      s6.compile:
+        - {tool: qat_export, arguments: {purpose: pulsar2_config}}
+        - {tool: qat_checkpoint_run, checkpoint: s6.pulsar2_config}
+        - {tool: qat_convert, arguments: {purpose: convert}}
+        - {tool: qat_checkpoint_run, checkpoint: s6.convert_axmodel}
+      s6.knowledge_route:
+        - {tool: qat_checkpoint_run, checkpoint: s6.knowledge_route, when: s6_check_failed_or_has_findings}
+        - {action: analyze_failure, when: failure_knowledge_insufficient}
+      s6.handoff_out:
+        - {tool: qat_flow_advance}
+    checkpoints:
+      s6.handoff_in: { runner: handoff, required: true }
+      s6.knowledge_entry: { runner: knowledge, required: false, after: [s6.handoff_in], auto_run: true }
+      s6.final_export: { operation: export.final, required: true, artifact_inputs: [best_checkpoint, quant_config] }
+      s6.output_contract:
+        operation: s6.output_contract
+        required: true
+        after: [s6.final_export]
+        artifact_inputs: [quant_onnx]
+      s6.convert_metrics:
+        operation: eval.convert
+        required: true
+        after: [s6.output_contract]
+        artifact_inputs: [quant_onnx]
+      s6.structure: { operation: s6.structure, required: true, after: [s6.final_export], artifact_inputs: [quant_onnx] }
+      s6.pulsar2_config:
+        operation: export.pulsar2_config
+        required: true
+        after: [s6.structure]
+        artifact_inputs: [quant_onnx]
+      s6.convert_axmodel:
+        operation: convert.final
+        required: true
+        after: [s6.convert_metrics, s6.pulsar2_config]
+        artifact_inputs: [quant_onnx, pulsar2_config]
+        artifact_outputs: [axmodel]
+      s6.knowledge_route: { runner: knowledge, required: false }
+  - id: s7_evaluate
+    name: 板端或仿真评测
+    subflows:
+      s7.handoff_in:
+        - {tool: qat_checkpoint_run, checkpoint: s7.handoff_in}
+      s7.knowledge_route:
+        - {tool: qat_checkpoint_run, checkpoint: s7.knowledge_route}
+      s7.select_eval_mode:
+        - {tool: qat_checkpoint_run, checkpoint: s7.select_eval_mode}
+      s7.board_measure:
+        - {tool: qat_checkpoint_record, checkpoint: s7.board_result, when: resolved_mode_is_board}
+      s7.sim_measure:
+        - {tool: qat_convert, arguments: {purpose: simulate}, when: resolved_mode_is_simulation}
+        - {tool: qat_checkpoint_run, checkpoint: s7.sim_result, when: resolved_mode_is_simulation}
+      s7.diagnose:
+        - {action: analyze_failure, when: failure_knowledge_insufficient}
+        - {tool: qat_checkpoint_run, checkpoint: s7.diagnose, when: "current_check_failed and capability('s7.diagnose')"}
+        - {tool: qat_flow_diagnose, when: failure_diagnosis_ready}
+      s7.final_report:
+        - {tool: qat_flow_advance}
+    checkpoints:
+      s7.handoff_in: { runner: handoff, required: true }
+      s7.knowledge_route: { runner: knowledge, required: false }
+      s7.select_eval_mode: { runner: evaluation_mode, required: true, after: [s7.handoff_in] }
+      s7.board_result:
+        runner: external
+        required: false
+        dataset_coverage: validation
+        after: [s7.select_eval_mode]
+        required_when: {checkpoint: s7.select_eval_mode, field: resolved_mode, equals: board}
+      s7.sim_result:
+        operation: simulate
+        required: false
+        dataset_coverage: validation
+        after: [s7.select_eval_mode]
+        required_when: {checkpoint: s7.select_eval_mode, field: resolved_mode, equals: simulation}
+        artifact_inputs: [axmodel]
+      s7.diagnose: { operation: s7.diagnose, required: false }
+
+routes:
+  - { id: t_s1_probe_unavailable, from: "*", to: s1_env_setup, "on": handoff_probe_unavailable, require_confirm: true }
+  - { id: t_any_env_to_s1, from: "*", to: s1_env_setup, "on": checkpoint_failed, finding_codes: [s2_env_unavailable, s3_env_unavailable, s4_env_unavailable, s5_env_unavailable, s6_env_unavailable, s7_env_unavailable] }
+  - { id: t_any_handoff_invalidated_to_s1, from: "*", to: s1_env_setup, "on": handoff_invalidated }
+  - { id: t_any_handoff_invalidated_to_s2, from: "*", to: s2_baseline_validation, "on": handoff_invalidated }
+  - { id: t_any_handoff_invalidated_to_s3, from: "*", to: s3_prepare_ptq, "on": handoff_invalidated }
+  - { id: t_any_handoff_invalidated_to_s4, from: "*", to: s4_structure_smoke, "on": handoff_invalidated }
+  - { id: t_any_handoff_invalidated_to_s5, from: "*", to: s5_qat, "on": handoff_invalidated }
+  - { id: t_any_handoff_invalidated_to_s6, from: "*", to: s6_export_final, "on": handoff_invalidated }
+  - { id: t_any_handoff_invalidated_to_s7, from: "*", to: s7_evaluate, "on": handoff_invalidated }
+  - { id: t_s3_semantic_to_s2, from: s3_prepare_ptq, to: s2_baseline_validation, "on": checkpoint_failed, finding_scopes: [model_forward, network_structure], require_confirm: true }
+  - { id: t_s4_semantic_to_s2, from: s4_structure_smoke, to: s2_baseline_validation, "on": checkpoint_failed, finding_scopes: [model_forward, network_structure], require_confirm: true }
+  - { id: t_s4_runtime_to_s3, from: s4_structure_smoke, to: s3_prepare_ptq, "on": checkpoint_failed, finding_scopes: [framework_runtime], finding_config_scopes: [pt2e_quantizer, runtime] }
+  - { id: t_s4_export_to_s4, from: s4_structure_smoke, to: s4_structure_smoke, "on": checkpoint_failed, finding_scopes: [export_pipeline, config], exclude_config_scopes: [pt2e_quantizer, runtime] }
+  - { id: t_s5_manual_to_s2, from: s5_qat, to: s2_baseline_validation, "on": manual, diagnosis_category: s2, require_confirm: true }
+  - { id: t_s5_manual_to_s3, from: s5_qat, to: s3_prepare_ptq, "on": manual, diagnosis_category: s3, require_confirm: true }
+  - { id: t_s5_manual_to_s4, from: s5_qat, to: s4_structure_smoke, "on": manual, diagnosis_category: s4, require_confirm: true }
+  - { id: t_s6_to_s4, from: s6_export_final, to: s4_structure_smoke, "on": gate_failed, finding_scopes: [export_pipeline, config], exclude_config_scopes: [pt2e_quantizer, runtime] }
+  - { id: t_s6_checkpoint_to_s4, from: s6_export_final, to: s4_structure_smoke, "on": checkpoint_failed, finding_scopes: [export_pipeline, config], exclude_config_scopes: [pt2e_quantizer, runtime] }
+  - { id: t_s6_to_s3, from: s6_export_final, to: s3_prepare_ptq, "on": checkpoint_failed, finding_scopes: [framework_runtime], finding_config_scopes: [pt2e_quantizer, runtime] }
+  - { id: t_s6_semantic_to_s2, from: s6_export_final, to: s2_baseline_validation, "on": checkpoint_failed, finding_scopes: [model_forward, network_structure], require_confirm: true }
+  - { id: t_s7_manual_to_s2, from: s7_evaluate, to: s2_baseline_validation, "on": manual, diagnosis_category: s2, require_confirm: true }
+  - { id: t_s7_manual_to_s3, from: s7_evaluate, to: s3_prepare_ptq, "on": manual, diagnosis_category: s3, require_confirm: true }
+  - { id: t_s7_manual_to_s4, from: s7_evaluate, to: s4_structure_smoke, "on": manual, diagnosis_category: s4, require_confirm: true }
+  - { id: t_s7_manual_to_s5, from: s7_evaluate, to: s5_qat, "on": manual, diagnosis_category: s5, require_confirm: true }
+  - { id: t_s7_manual_to_s6, from: s7_evaluate, to: s6_export_final, "on": manual, diagnosis_category: s6, require_confirm: true }
+  - { id: t_s7_manual_to_s7, from: s7_evaluate, to: s7_evaluate, "on": manual, diagnosis_category: s7, require_confirm: true }

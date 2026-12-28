@@ -1,0 +1,16 @@
+schema_version: 1
+parameters:
+  seed: {type: integer}
+  epochs: {type: integer, minimum: 1}
+  early_stop_patience: {type: [integer, 'null']}
+  batch: {type: integer, minimum: 1}
+  optimizer: {type: string, enum: [sgd, adamw]}
+  lr: {type: number, exclusiveMinimum: 0}
+  weight_decay: {type: number, minimum: 0}
+  lr_scheduler: {type: string, pattern: '\S'}
+  augment: {type: boolean}
+  observer_frozen: {type: boolean}
+  observer_freeze_epoch: {type: [integer, 'null'], minimum: 1}
+  observer_freeze_steps: {type: [integer, 'null'], minimum: 1}
+  dropout_frozen: {type: boolean}
+  qat_validate: {type: boolean}

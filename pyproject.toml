@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mcp-axera"
+version = "0.1.0"
+description = "AXERA quantization-aware training delivery workflow"
+requires-python = ">=3.11"
+dependencies = ["mcp==2.3.0", "PyYAML>=6,<7", "jsonschema>=4.23,<5", "referencing>=0.35,<1", "packaging>=24,<27"]
+
+[project.scripts]
+mcp-axera = "qat_mcp.server:main"
+
+[dependency-groups]
+dev = ["pytest>=8,<10", "ruff>=0.11,<1"]
+
+[tool.setuptools.packages.find]
+include = ["qat_mcp*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+qat_mcp = [
+    "practice/*.yaml",
+    "practice/templates/*.py",
+    "practice/knowledge/*.yaml",
+    "practice/knowledge/**/*.md",
+    "adapters/vendor/*.json",
+    "adapters/vendor/*/LICENSE",
+    "adapters/vendor/**/*.md",
+    "adapters/vendor/**/*.txt",
+    "adapters/vendor/**/*.py",
+    "adapters/vendor/**/*.json",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+extend-exclude = ["qat_mcp/adapters/vendor"]

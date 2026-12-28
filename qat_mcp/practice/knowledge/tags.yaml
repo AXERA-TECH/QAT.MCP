@@ -1,0 +1,21 @@
+structure: [rope, requant, passive-op, quantization-domain, graph-tracing, device-placement, batchnorm, reparameterization, topk]
+models: []
+practices: [demucs, ultralytics]
+projects: []
+symptoms:
+  - rope_detected
+  - rope_candidate
+  - requant_nodes_present
+  - qparam_mismatch
+  - qdq_chain_q_dq_q
+  - graph_numeric_drift
+  - device_placement_mismatch
+  - bn_hyperparam_drift
+  - output_contract_broken
+  - dropout_probability_drift
+  - fake_quant_nonfinite
+  - topk_rank_instability
+  - qat_training_interrupted
+  - qat_loss_nonfinite
+  - qat_best_selection_mismatch
+  - qat_validation_drift
