@@ -2,7 +2,7 @@
 
 本仓库提供面向 AXERA NPU 的 QAT stdio MCP 服务和 S1–S7 工作流定义。流程包含环境与工作区、FP32 基线、PT2E 与 PTQ、QuantONNX 预检与试编译、正式 QAT、最终 AXModel 导出与编译、评测。每次运行绑定一个 Project、一个 ModelSpec 和一个 Profile。
 
-> 文档导航：[AXERA 设计索引](docs/design-axera/README.md) · [七阶段流程](docs/stages.md) · [知识路由](docs/knowledge-routing.md) · [知识条目编写指南](knowledge-authoring.md) · [协作约定](AGENTS.md)
+> 文档导航：[AXERA 设计索引](docs/design-axera/README.md) · [七阶段流程](docs/stages.md) · [知识路由](docs/knowledge-routing.md) · [知识条目编写指南](knowledge-authoring.md) · [知识路由提交模板](docs/templates/knowledge/README.md) · [协作约定](AGENTS.md)
 
 ## 启动
 
@@ -196,6 +196,27 @@ ssh-keygen -Y sign -f /path/to/operator_key -n qat-mcp-route proposal
 
 `qat_flow_confirm`、`qat_flow_force`、`qat_flow_waive` 采用同一签署流程。S2 语义补丁的评估结果需要人工确认。`force` 和 `waive` 作用于 Practice 允许的失败项，签署后原始 CheckResult 保留。S3 签署对齐残差例外后仍需完成量化配置与 PTQ。
 
+## 贡献知识库（Knowledge Contributions）
+
+QAT.MCP 的知识路由库（`qat_mcp/practice/knowledge/`）会在 S1–S7 各阶段与失败诊断时自动匹配并下发给 Agent 和工程师。**非常欢迎并鼓励客户、社区用户以及 Coding Agent 将实战中沉淀的模型族 QAT 配方、算子/结构改造经验与排障闭环提交回本仓库**，让每一位后来者都能自动复用。
+
+我们按适用范围提供了 4 类标准知识路由模板（详见 [知识路由提交模板说明](docs/templates/knowledge/README.md)）：
+
+- **跨模型结构与量化域问题（`structure/`）**：[structure.template.md](docs/templates/knowledge/structure.template.md)
+- **模型族 QAT 交付经验（`practices/<family>/`）**：[practice.template.md](docs/templates/knowledge/practice.template.md)
+- **通用阶段排障专题（`stages/<stage-id>/`）**：[stage.template.md](docs/templates/knowledge/stage.template.md)
+- **具体项目/客户场景经验（`projects/<project-id>/`）**：[project.template.md](docs/templates/knowledge/project.template.md)
+
+### 提交方式
+
+1. **客户 / 非代码贡献者（GitHub Issue）**：直接点击仓库 **Issues → New Issue → 知识条目提交（Knowledge Submission）**（表单模板见 [knowledge-submission.yml](.github/ISSUE_TEMPLATE/knowledge-submission.yml)），填写现象、根因、修复步骤与脱敏验证结果，维护者会整理合入知识包。
+2. **开发者 / 社区用户（Pull Request）**：复制对应模板到 `qat_mcp/practice/knowledge/`，同步更新 `tags.yaml` 与 `index.yaml`（参考 [编写知识条目](knowledge-authoring.md)），运行以下命令确认 0 warning 后提交 PR：
+   ```bash
+   uv run --locked mcp-axera knowledge lint
+   uv run --locked pytest -q tests/test_knowledge.py
+   ```
+3. **Coding Agent 自动沉淀**：在项目 QAT 调优或排障完成后，直接指示 Agent 读取 `docs/templates/knowledge/README.md` 与对应模板，自动脱敏生成条目并通过 `knowledge lint` 验证后发起 PR。
+
 ## 验证
 
 ```bash
@@ -204,3 +225,7 @@ uv run --locked mcp-axera knowledge lint
 uv run --locked pytest -q
 uv run --locked --with onnx==1.19.1 pytest -q
 ```
+
+## 许可证
+
+本项目基于 [BSD 3-Clause License](LICENSE) 发布。随包附带的上游工具链组件（`qat_mcp/adapters/vendor/`）各自保留其原始许可证声明。

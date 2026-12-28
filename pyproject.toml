@@ -6,6 +6,8 @@ build-backend = "setuptools.build_meta"
 name = "mcp-axera"
 version = "0.1.0"
 description = "AXERA quantization-aware training delivery workflow"
+readme = "README.md"
+license = { file = "LICENSE" }
 requires-python = ">=3.11"
 dependencies = ["mcp==2.3.0", "PyYAML>=6,<7", "jsonschema>=4.23,<5", "referencing>=0.35,<1", "packaging>=24,<27"]
 

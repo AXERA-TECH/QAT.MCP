@@ -1,0 +1,85 @@
+name: 知识条目提交（Knowledge Submission）
+description: 向 QAT.MCP 知识路由库提交新的模型族经验、结构改造方案或排障记录（适用于客户、用户与 Agent）
+title: "[Knowledge] <分类>/<主题简述>"
+labels: ["knowledge", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢分享 QAT 实战经验！通过本表单提交的内容经核验后会纳入 `qat_mcp/practice/knowledge/` 知识路由库，帮助所有用户与 Agent 自动规避同类坑点。
+        如果你习惯直接提 PR，可直接复制 `docs/templates/knowledge/` 中的 Markdown 模板。
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: 知识分层类别
+      description: 选择最符合该经验适用范围的层级
+      options:
+        - "structure/（跨模型通用结构、算子或量化域问题）"
+        - "practices/（特定模型族 QAT 配方与约束，如 YOLO / ViT / Audio）"
+        - "stages/（与模型无关的 S1–S7 阶段排障或验收经验）"
+        - "projects/（特定项目/场景的适配与踩坑记录）"
+    validations:
+      required: true
+
+  - type: input
+    id: model_or_topic
+    attributes:
+      label: 模型族 / 主题名称
+      placeholder: "例如：ultralytics / qwen-vl / concat_scale_conflict / s5_lr_schedule"
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: stages
+    attributes:
+      label: 适用阶段（可多选）
+      options:
+        - label: s1_env_setup（环境、依赖与工具链）
+        - label: s2_baseline_validation（FP32 基线与模型结构）
+        - label: s3_prepare_ptq（PT2E 构图、量化配置与 PTQ）
+        - label: s4_structure_smoke（QuantONNX 预检、Smoke 与试编译）
+        - label: s5_qat（正式 QAT 训练与误差分析）
+        - label: s6_export_final（最终导出与 AXModel 编译）
+        - label: s7_evaluate（仿真与板端评测）
+
+  - type: input
+    id: signals
+    attributes:
+      label: 关联 Checkpoint / Finding / 报错关键词（可选）
+      placeholder: "例如：s4.structure, s4_requant_nodes_remaining, KeyError, 掉点 > 1 dB"
+
+  - type: textarea
+    id: symptom
+    attributes:
+      label: 现象（Symptom）
+      description: 描述在什么模型/配置下出现了什么异常、报错或精度/性能退化（请去除敏感路径和私有数据）
+      placeholder: "例如：在 S4 导出 QuantONNX 后出现 6 个 requant 节点，且验证集指标掉点 1.8%..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: root_cause
+    attributes:
+      label: 成因与判断顺序（Root Cause & Diagnosis）
+      description: 问题根因是什么？如何快速确认命中了该问题？
+    validations:
+      required: true
+
+  - type: textarea
+    id: fix_and_verify
+    attributes:
+      label: 修复方案与验证结果（Fix & Verification）
+      description: 给出可复现的修改步骤，以及修复前后的对比指标或检查结果
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 已去除本机绝对路径、内网 IP、密钥及客户敏感数据
+          required: true
+        - label: 同意将该经验按本仓库 BSD 3-Clause 协议纳入知识库
+          required: true
